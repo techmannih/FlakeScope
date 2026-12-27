@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.venv/
+node_modules/
+web/dist/
+target/
+__pycache__/
+*.pyc
+*.sqlite3*
+.pytest_cache/
+data/
+*.log
+staticfiles/
+*.pid
+.idea/
