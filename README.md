@@ -1,8 +1,14 @@
 # FlakeScope
 
+[Open the live demo](https://flakescope-techmannih.vercel.app/)
+
 A local test result tracker built with Python, Django REST Framework, SQLite, React and TypeScript. Record attempts manually and see when a test behaves differently on the same version of the code.
 
 ![FlakeScope dashboard](preview.png)
+
+## Public demo
+
+The public demo runs React and Django REST Framework together on Vercel. Django validates submissions and checks the outcomes for each revision. The browser saves the latest 250 attempts. Use sample data and choose **Reset demo** to restore the original examples.
 
 ## Run locally
 
@@ -28,7 +34,6 @@ The starter data contains 35 sample results. The seed command only runs on an em
 
 Run `.venv/bin/python manage.py test` to check the grouping logic and validation. For live frontend editing, keep the backend running and run `cd web && npm run dev` in a second terminal. Open [Vite](http://127.0.0.1:5173).
 
-## Interview demo
+## Example walkthrough
 
 Show why one failure followed by a pass on a different revision should stay out of the flaky list. Then repeat on the same commit and show the change. The main trade-off is that loading the whole history keeps this local project simple and works best for small datasets.
-
