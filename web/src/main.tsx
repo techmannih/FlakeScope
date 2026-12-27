@@ -17,7 +17,8 @@ import "./style.css";
 
 type Test = { project: string; test: string; commit: string };
 type Run = Test & { id: number; passed: boolean; note: string; created: string };
-type Data = { runs: Run[]; flaky: Test[]; csrf: string };
+type Data = { runs: Run[]; flaky: Test[]; csrf: string; demo?: boolean };
+const storageKey = "flakescope.demo.v1";
 
 function sameTest(a: Test, b: Test) {
   return a.project === b.project && a.test === b.test && a.commit === b.commit;
@@ -43,9 +44,9 @@ function App() {
   const details = useRef<HTMLDialogElement>(null);
   async function load() {
     try {
-      const res = await fetch("/api/results");
-      if (!res.ok) throw Error();
-      setData(await res.json());
+      const seed: Data = await fetch("/api/results").then((r) => r.json());
+      const saved = seed.demo && localStorage.getItem(storageKey);
+      setData(saved ? { ...seed, ...JSON.parse(saved) } : seed);
       setError("");
     } catch {
       setError("Could not load runs. Check the Django server and refresh.");
@@ -82,21 +83,35 @@ function App() {
     setBusy(true);
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     try {
+      const history = data.demo
+        ? data.runs
+            .slice(0, 249)
+            .map(({ project, test, commit, passed }) => ({ project, test, commit, passed }))
+        : undefined;
       const res = await fetch("/api/results", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRFToken": data.csrf },
-        body: JSON.stringify({ ...fields, passed: fields.passed === "yes" }),
+        body: JSON.stringify({ ...fields, history, passed: fields.passed === "yes" }),
       });
       if (!res.ok) {
         const fields = await res.json();
         setError(Object.values(fields).flat().join(" "));
         return;
       }
+      const saved = await res.json();
+      if (data.demo) {
+        const { run, flaky } = saved;
+        const id = (data.runs[0]?.id ?? 0) + 1;
+        const snapshot = { runs: [{ ...run, id }, ...data.runs.slice(0, 249)], flaky };
+        localStorage.setItem(storageKey, JSON.stringify(snapshot));
+        setData({ ...data, ...snapshot });
+      } else {
+        await load();
+      }
       form.current?.close();
       setProject("");
       setSearch("");
       setFilter("All runs");
-      await load();
     } catch {
       setError("Could not save. Refresh the page and try again.");
     } finally {
@@ -115,7 +130,7 @@ function App() {
             FlakeScope
           </div>
           <div className="line">
-            <span className="local">Local workspace</span>
+            <span className="local">{data.demo ? "Browser demo" : "Local workspace"}</span>
             <button className="btn primary" onClick={() => add()}>
               <Plus />
               Add result
@@ -260,8 +275,32 @@ function App() {
           )}
         </section>
         <footer>
-          FlakeScope · Results are stored locally in SQLite. Shopfront and Core API start with
-          sample runs.
+          {data.demo ? (
+            <>
+              Your latest 250 results are saved in this browser.{" "}
+              <button
+                onClick={() => {
+                  if (confirm("Clear your saved results and restore the examples?")) {
+                    localStorage.removeItem(storageKey);
+                    location.reload();
+                  }
+                }}
+              >
+                Reset demo
+              </button>
+            </>
+          ) : (
+            "FlakeScope · Results are stored locally in SQLite. Shopfront and Core API start with sample runs."
+          )}
+          {data.demo && (
+            <>
+              {" "}
+              ·{" "}
+              <a href="https://github.com/techmannih/FlakeScope" rel="noreferrer" target="_blank">
+                Source on GitHub
+              </a>
+            </>
+          )}
         </footer>
       </main>
       <dialog ref={details}>
@@ -305,7 +344,10 @@ function App() {
             <X />
           </button>
         </div>
-        <p>Record one attempt. Keep the same commit for a rerun.</p>
+        <p>
+          Record one attempt. Keep the same commit for a rerun.{" "}
+          {data.demo && "Use sample data only."}
+        </p>
         {form.current?.open && error && <div className="error">{error}</div>}
         <form key={JSON.stringify(selected) + data.runs.length} onSubmit={save}>
           <label>

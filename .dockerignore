@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+.tools
+__pycache__
+**/__pycache__
+*.sqlite3*
+data
+target
+web/node_modules
+web/dist
+**/node_modules
+*.log
+.env*
+.vercel
+README.md
+preview.png

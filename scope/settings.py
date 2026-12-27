@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -5,6 +6,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = token_urlsafe(40)
 DEBUG = False
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+PUBLIC_DEMO = os.getenv("PUBLIC_DEMO") == "1"
+if PUBLIC_DEMO:
+    ALLOWED_HOSTS += [".vercel.app", ".onrender.com", ".up.railway.app"]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    DATA_UPLOAD_MAX_MEMORY_SIZE = 512_000
 ROOT_URLCONF = "scope.urls"
 USE_TZ = True
 TIME_ZONE = "UTC"

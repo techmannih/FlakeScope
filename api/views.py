@@ -1,7 +1,9 @@
 from collections import defaultdict
 
+from django.conf import settings
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.cache import never_cache
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -39,17 +41,29 @@ def find_flaky_tests(results):
 
 
 @api_view(["GET", "POST"])
+@never_cache
 @csrf_protect
 def results(request):
     if request.method == "POST":
         form = ResultSerializer(data=request.data)
         form.is_valid(raise_exception=True)
+        if settings.PUBLIC_DEMO:
+            # Public visitors get the same examples, but never share their own attempts.
+            previous = ResultSerializer(data=request.data.get("history", []), many=True, max_length=249)
+            previous.is_valid(raise_exception=True)
+            row = Result(**form.validated_data)
+            history = [Result(**item) for item in previous.validated_data]
+            return Response({
+                "run": ResultSerializer(row).data,
+                "flaky": find_flaky_tests([row, *history]),
+            }, status=201)
         form.save()
         return Response(form.data, status=201)
 
     rows = list(Result.objects.all())
     return Response({
         "csrf": get_token(request),
+        "demo": settings.PUBLIC_DEMO,
         "runs": ResultSerializer(rows, many=True).data,
         "flaky": find_flaky_tests(rows),
     })

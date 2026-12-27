@@ -48,3 +48,12 @@ class ResultTests(TestCase):
         self.assertEqual(Result.objects.count(), count)
         self.assertEqual(len(self.flaky()), 2)
 
+    def test_demo_isolates_browser_history(self):
+        with self.settings(PUBLIC_DEMO=True):
+            first = {"project":"api","test":"login","commit":"bc12345","passed":False}
+            response = self.client.post("/api/results", {
+                **first, "passed":True, "history":[first]
+            }, content_type="application/json")
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.json()["flaky"][0]["test"], "login")
+            self.assertEqual(self.client.get("/api/results").json()["runs"], [])

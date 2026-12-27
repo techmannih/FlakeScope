@@ -13,3 +13,4 @@ data/
 staticfiles/
 *.pid
 .idea/
+.vercel/
