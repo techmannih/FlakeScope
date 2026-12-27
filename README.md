@@ -1,6 +1,6 @@
 # FlakeScope
 
-[Open the live demo](https://flakescope-techmannih.vercel.app/)
+[Open the live demo](https://flakescope-78.vercel.app/)
 
 A local test result tracker built with Python, Django REST Framework, SQLite, React and TypeScript. Record attempts manually and see when a test behaves differently on the same version of the code.
 
